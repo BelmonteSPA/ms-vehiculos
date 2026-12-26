@@ -36,8 +36,10 @@ public class Vehiculo {
     @Column(name = "capacidad_pasajeros", nullable = false)
     private int capacidadPasajeros;
 
-    //texto del QR pegado dentro del vehiculo: "BELMONTE:" + patente (lo genera el servicio)
-    @Column(name = "codigo_qr", nullable = false, unique = true, length = 30)
+    //texto del QR pegado dentro del vehiculo: "BELMONTE:" + patente + 16 caracteres al azar (lo genera el servicio)
+    //null = sin QR vigente, el administrador debe generar uno
+    @Column(name = "codigo_qr", unique = true, length = 40)
+
     private String codigoQr;
 
     //conductor asignado en ms-conductores; null si el vehiculo esta libre (no hay FK: bases separadas)

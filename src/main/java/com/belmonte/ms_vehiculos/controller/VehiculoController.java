@@ -96,6 +96,13 @@ public class VehiculoController {
         return ResponseEntity.ok(vehiculoService.cambiarEstado(id));
     }
 
+    //PATCH /vehiculos/id/qr  (genera otro QR si alguien copio el anterior)
+    @PatchMapping("{id}/qr")
+    public ResponseEntity<VehiculoResponseDTO> patchRenovarQr(@PathVariable Long id, UsuarioSesion usuario) {
+        usuario.exigirAdmin();
+        return ResponseEntity.ok(vehiculoService.renovarQr(id));
+    }
+
     //***ASIGNACION DE CONDUCTOR***
     //PUT /vehiculos/id/conductor  body: {"idConductor": 1}  (valida contra ms-conductores)
     @PutMapping("{id}/conductor")
@@ -124,10 +131,10 @@ public class VehiculoController {
     }
 
     //***PASAJERO***
-    //GET /vehiculos/qr?codigo=BELMONTE:KDRT-42  (404 si el QR no es de un vehiculo activo)
+    //GET /vehiculos/qr?codigo=BELMONTE:KDRT-42:9F3A61C2D07B4E58  (404 si el QR no es de un vehiculo activo)
     @GetMapping("qr")
     public ResponseEntity<VerificacionQrDTO> getVerificarQr(@RequestParam String codigo, UsuarioSesion usuario) {
         usuario.exigirPasajero();
-        return ResponseEntity.ok(vehiculoService.verificarQr(codigo));
+        return ResponseEntity.ok(vehiculoService.verificarQr(codigo, usuario));
     }
 }

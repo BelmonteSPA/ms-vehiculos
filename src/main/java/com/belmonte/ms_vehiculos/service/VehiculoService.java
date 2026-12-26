@@ -5,11 +5,14 @@ import com.belmonte.ms_vehiculos.dto.*;
 import com.belmonte.ms_vehiculos.exception.*;
 import com.belmonte.ms_vehiculos.model.Vehiculo;
 import com.belmonte.ms_vehiculos.repository.VehiculoRepository;
+import com.belmonte.ms_vehiculos.security.UsuarioSesion;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -19,6 +22,12 @@ public class VehiculoService {
 
     //prefijo del texto que va en el QR de cada vehiculo
     public static final String PREFIJO_QR = "BELMONTE:";
+
+    private static final String CONDUCTOR_NO_HABILITADO =
+            "Vehiculo verificado, pero su conductor no esta habilitado. Avisa a Belmonte";
+
+    //SecureRandom y no Random: los valores de Random se pueden predecir
+    private static final SecureRandom ALEATORIO = new SecureRandom();
 
     private final VehiculoRepository vehiculoRepository;
     private final ConductorClient conductorClient;
@@ -39,6 +48,15 @@ public class VehiculoService {
         }
         int corte = Character.isDigit(limpia.charAt(2)) ? 2 : 4;
         return limpia.substring(0, corte) + "-" + limpia.substring(corte);
+    }
+
+    //"KDRT-42" -> "BELMONTE:KDRT-42:9F3A61C2D07B4E58"
+    //El QR esta pegado dentro del vehiculo, pero la patente se ve desde la calle: sin los 16 caracteres
+    //al azar, cualquiera podria armar el codigo sin haberse subido
+    public static String generarCodigoQr(String patente) {
+        byte[] azar = new byte[8];
+        ALEATORIO.nextBytes(azar);
+        return PREFIJO_QR + patente + ":" + HexFormat.of().withUpperCase().formatHex(azar);
     }
 
     //Mapeo Entidad -> ResponseDTO
@@ -126,7 +144,7 @@ public class VehiculoService {
                 dto.getAnio(),
                 dto.getColor().trim(),
                 dto.getCapacidadPasajeros(),
-                PREFIJO_QR + patente,
+                generarCodigoQr(patente),
                 null,
                 true
         );
@@ -142,8 +160,11 @@ public class VehiculoService {
         if (vehiculoRepository.existsByPatenteAndIdVehiculoNot(patente, id)) {
             throw new DatoDuplicadoException("patente", patente);
         }
-        vehiculo.setPatente(patente);
-        vehiculo.setCodigoQr(PREFIJO_QR + patente);
+        //si la patente es la misma se conserva el QR: el que ya esta pegado en el vehiculo sigue sirviendo
+        if (!patente.equals(vehiculo.getPatente())) {
+            vehiculo.setPatente(patente);
+            vehiculo.setCodigoQr(generarCodigoQr(patente));
+        }
         vehiculo.setMarca(dto.getMarca().trim());
         vehiculo.setModelo(dto.getModelo().trim());
         vehiculo.setAnio(dto.getAnio());
@@ -165,6 +186,14 @@ public class VehiculoService {
         if (!vehiculo.isActivo()) {
             vehiculo.setIdConductor(null);
         }
+        return mapToDTO(vehiculoRepository.save(vehiculo));
+    }
+
+    //PATCH /vehiculos/id/qr  (el QR anterior deja de funcionar; hay que imprimir y pegar el nuevo)
+    public VehiculoResponseDTO renovarQr(Long id) {
+        Vehiculo vehiculo = buscarOFallar(id);
+        vehiculo.setCodigoQr(generarCodigoQr(vehiculo.getPatente()));
+        log.info(">>> QR del vehiculo {} renovado", vehiculo.getPatente());
         return mapToDTO(vehiculoRepository.save(vehiculo));
     }
 
@@ -211,13 +240,16 @@ public class VehiculoService {
     }
 
     //***VERIFICACION POR QR (PASAJERO)***
-    //GET /vehiculos/qr?codigo=BELMONTE:KDRT-42
-    public VerificacionQrDTO verificarQr(String codigo) {
+    //GET /vehiculos/qr?codigo=BELMONTE:KDRT-42:9F3A61C2D07B4E58
+    public VerificacionQrDTO verificarQr(String codigo, UsuarioSesion usuario) {
         Vehiculo vehiculo = vehiculoRepository
                 .findByCodigoQr(codigo.trim().toUpperCase())
                 .filter(Vehiculo::isActivo)
-                .orElseThrow(() -> new VehiculoNoEncontradoException(
-                        "Este QR no pertenece a un vehiculo activo de Belmonte"));
+                .orElseThrow(() -> {
+                    //muchas lineas seguidas del mismo usuario = alguien esta probando codigos
+                    log.warn(">>> QR no valido consultado por {} {}", usuario.rol(), usuario.idReferencia());
+                    return new VehiculoNoEncontradoException("Este QR no pertenece a un vehiculo activo de Belmonte");
+                });
 
         VerificacionQrDTO respuesta = new VerificacionQrDTO(
                 vehiculo.getPatente(),
@@ -235,10 +267,17 @@ public class VehiculoService {
         //si ms-conductores no responde se devuelve igual el vehiculo, el pasajero puede comprobar la patente
         try {
             ConductorDTO conductor = conductorClient.buscarPorId(vehiculo.getIdConductor());
+            //un conductor desactivado no se puede dar por verificado
+            if (!conductor.isActivo()) {
+                respuesta.setMensaje(CONDUCTOR_NO_HABILITADO);
+                return respuesta;
+            }
             respuesta.setIdConductor(conductor.getId());
             respuesta.setNombreConductor(conductor.getNombre());
             respuesta.setTelefonoConductor(conductor.getTelefono());
             respuesta.setMensaje("Vehiculo y conductor verificados");
+        } catch (FeignException.NotFound e) {
+            respuesta.setMensaje(CONDUCTOR_NO_HABILITADO);
         } catch (FeignException e) {
             log.error(">>> No se pudo obtener el conductor {}: {}", vehiculo.getIdConductor(), e.getMessage());
             respuesta.setIdConductor(vehiculo.getIdConductor());
