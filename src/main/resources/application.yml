@@ -23,6 +23,15 @@ spring:
   flyway:
     enabled: true
 
+  # tiempo maximo de espera a ms-conductores (por defecto son 60 segundos)
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 3000
+
 # URL de ms-conductores (con Eureka activo se deja vacia y se resuelve por nombre)
 clients:
   conductores:
