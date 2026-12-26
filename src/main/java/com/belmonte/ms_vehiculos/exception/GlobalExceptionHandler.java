@@ -33,6 +33,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(mensaje("El cuerpo de la peticion no es valido"));
     }
 
+    //401 - la peticion llego sin los datos del usuario
+    @ExceptionHandler(SesionRequeridaException.class)
+    public ResponseEntity<Map<String, String>> handleSesionRequerida(SesionRequeridaException ex) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(mensaje(ex.getMessage()));
+    }
+
+    //403 - la accion es solo del administrador, o el vehiculo es de otro conductor
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ResponseEntity<Map<String, String>> handleAccesoDenegado(AccesoDenegadoException ex) {
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(mensaje(ex.getMessage()));
+    }
+
     //404 - vehiculo no encontrado (tambien cuando el QR no corresponde a un vehiculo activo)
     @ExceptionHandler(VehiculoNoEncontradoException.class)
     public ResponseEntity<Map<String, String>> handleNoEncontrado(VehiculoNoEncontradoException ex) {
