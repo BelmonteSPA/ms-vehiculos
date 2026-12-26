@@ -1,5 +1,7 @@
 package com.belmonte.ms_vehiculos.exception;
 
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -71,6 +73,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(mensaje(ex.getMessage()));
+    }
+
+    //409 - dos peticiones a la vez: la segunda choca con un UNIQUE, o MySQL la corta por un bloqueo mutuo (deadlock)
+    @ExceptionHandler({DataIntegrityViolationException.class, ConcurrencyFailureException.class})
+    public ResponseEntity<Map<String, String>> handleCambioSimultaneo() {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(mensaje("La patente o el conductor ya estan en uso en otro vehiculo"));
     }
 
     //400 - conductor inexistente o inactivo
