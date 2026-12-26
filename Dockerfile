@@ -13,7 +13,12 @@ FROM eclipse-temurin:25-jre-alpine
 
 WORKDIR /app
 
+# Usuario sin privilegios: si alguien vulnera la app, no queda como root dentro del contenedor
+RUN addgroup -S belmonte && adduser -S belmonte -G belmonte
+
 COPY --from=build /app/target/*.jar app.jar
+
+USER belmonte
 
 EXPOSE 8087
 
