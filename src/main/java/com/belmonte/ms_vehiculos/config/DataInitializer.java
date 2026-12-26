@@ -54,7 +54,8 @@ public class DataInitializer {
             String patente, String marca, String modelo, int anio, String color, int capacidad, Long idConductor
     ) {
         return new Vehiculo(null, patente, marca, modelo, anio, color, capacidad,
-                VehiculoService.generarCodigoQr(patente), idConductor, true);
+                VehiculoService.generarCodigoQr(patente), idConductor, true, null);
+
     }
 
     @Bean

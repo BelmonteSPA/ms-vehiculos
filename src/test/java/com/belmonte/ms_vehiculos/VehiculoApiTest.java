@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -46,6 +47,9 @@ class VehiculoApiTest {
     @Autowired
     private VehiculoRepository repository;
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
     @MockitoBean
     private ConductorClient conductorClient;
 
@@ -63,7 +67,7 @@ class VehiculoApiTest {
 
     private Vehiculo guardar(String patente, Long idConductor) {
         return repository.save(new Vehiculo(null, patente, "Hyundai", "H-1", 2021, "Blanco", 8,
-                VehiculoService.generarCodigoQr(patente), idConductor, true));
+                VehiculoService.generarCodigoQr(patente), idConductor, true, null));
     }
 
     private Vehiculo recargar(Vehiculo vehiculo) {
@@ -201,6 +205,20 @@ class VehiculoApiTest {
 
         mockMvc.perform(escanear(delConductor1.getCodigoQr())).andExpect(status().isNotFound());
         mockMvc.perform(escanear(recargar(delConductor1).getCodigoQr())).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Si renuevan el QR mientras otro administrador cambia el vehiculo, el QR antiguo no vuelve")
+    void renovarQrMientrasOtroCambiaElVehiculo() throws Exception {
+        //mientras esta peticion consulta a ms-conductores, "otro administrador" renueva el QR
+        when(conductorClient.buscarPorId(2L)).thenAnswer(llamada -> {
+            jdbc.update("UPDATE vehiculos SET codigo_qr = 'BELMONTE:PLZK-07:NUEVO', version = version + 1 WHERE id_vehiculo = ?",
+                    libre.getIdVehiculo());
+            return new ConductorDTO(2L, "Pedro", "+56 9 5555 2002", true);
+        });
+
+        mockMvc.perform(asignar(libre, 2)).andExpect(status().isConflict());
+        assertEquals("BELMONTE:PLZK-07:NUEVO", recargar(libre).getCodigoQr());
     }
 
     //---------- Asignacion de conductor ----------

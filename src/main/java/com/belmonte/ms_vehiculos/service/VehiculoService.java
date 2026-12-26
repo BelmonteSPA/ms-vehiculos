@@ -146,7 +146,8 @@ public class VehiculoService {
                 dto.getCapacidadPasajeros(),
                 generarCodigoQr(patente),
                 null,
-                true
+                true,
+                null
         );
         Vehiculo guardado = vehiculoRepository.save(nuevo);
         log.info(">>> Vehiculo {} registrado ({})", guardado.getIdVehiculo(), guardado.getPatente());

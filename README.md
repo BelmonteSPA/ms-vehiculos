@@ -19,6 +19,8 @@ Consulta a `ms-conductores` con OpenFeign para asignar un conductor y para verif
 
 - La patente es única y se guarda como `ABCD-12` o `AB-1234` (acepta `abcd12`, `ABCD 12`, etc.).
 - El QR se genera solo. Cambia si cambia la patente o si el administrador lo renueva.
+- Si dos administradores cambian el mismo vehículo a la vez, gana el primero y el otro recibe 409 (bloqueo optimista con
+  `@Version`). Así una edición no puede devolver un QR que ya se renovó.
 - Un conductor maneja **un solo vehículo** a la vez. También lo garantiza la base de datos con un `UNIQUE`.
 - No se asigna conductor a un vehículo inactivo. Al desactivar un vehículo se libera su conductor.
 - Un conductor desactivado no aparece como verificado al escanear el QR.
@@ -112,6 +114,6 @@ Variables opcionales: `DB_URL`, `DB_USER`, `DB_PASSWORD` y `MS_CONDUCTORES_URL`.
 
 ## Pruebas
 
-`.\mvnw.cmd verify` corre 30 pruebas y no necesita MySQL ni `ms-conductores`: usa H2 en memoria con las mismas
+`.\mvnw.cmd verify` corre 32 pruebas y no necesita MySQL ni `ms-conductores`: usa H2 en memoria con las mismas
 migraciones de Flyway y un doble de `ms-conductores`. Cubren los permisos de cada rol, los QR falsificados, el conductor
 desactivado, dos asignaciones a la vez y los errores de `ms-conductores`.
