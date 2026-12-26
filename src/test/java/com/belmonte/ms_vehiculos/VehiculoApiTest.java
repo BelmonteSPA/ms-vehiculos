@@ -102,7 +102,7 @@ class VehiculoApiTest {
     })
     void soloAdministrador(String metodo, String ruta) throws Exception {
         //cuerpo valido para cualquiera de las rutas: asi el rechazo es por el rol y no por los datos
-        String json = JSON_KDRT_42.replace("}", ", \"idConductor\": 1}");
+        String json = JSON_KDRT_42.replace("}", ", \"idConductor\": 1, \"activo\": false}");
         for (String rol : new String[]{"PASAJERO", "CONDUCTOR"}) {
             mockMvc.perform(como(rol, 1, request(HttpMethod.valueOf(metodo), URL + ruta))
                             .contentType(MediaType.APPLICATION_JSON).content(json))
@@ -238,6 +238,18 @@ class VehiculoApiTest {
         mockMvc.perform(asignar(libre, 8)).andExpect(status().isBadRequest());
         mockMvc.perform(asignar(libre, 9)).andExpect(status().isBadRequest());
         mockMvc.perform(asignar(libre, 10)).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    @DisplayName("Desactivar dos veces lo deja desactivado y sin conductor")
+    void desactivarDosVeces() throws Exception {
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(admin(patch(URL + "/" + delConductor1.getIdVehiculo() + "/estado"))
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"activo\": false}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.activo").value(false))
+                    .andExpect(jsonPath("$.idConductor").isEmpty());
+        }
     }
 
     //---------- Registro ----------

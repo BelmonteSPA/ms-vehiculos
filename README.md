@@ -38,7 +38,7 @@ Puerto: `8087`. Desde la app se llega siempre por el api-gateway (`8090`).
 | POST | `/` | Administrador | Registra un vehículo |
 | PUT | `/{id}` | Administrador | Edita (conserva conductor, estado y QR) |
 | DELETE | `/{id}` | Administrador | Elimina |
-| PATCH | `/{id}/estado` | Administrador | Activo ⇄ inactivo |
+| PATCH | `/{id}/estado` | Administrador | Activa o desactiva: `{"activo": false}` |
 | PATCH | `/{id}/qr` | Administrador | Renueva el QR; el anterior deja de funcionar |
 | PUT | `/{id}/conductor` | Administrador | Asigna conductor `{"idConductor": 1}` |
 | PATCH | `/{id}/liberar` | Administrador | Quita el conductor |

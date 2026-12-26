@@ -1,6 +1,7 @@
 package com.belmonte.ms_vehiculos.controller;
 
 import com.belmonte.ms_vehiculos.dto.AsignarConductorDTO;
+import com.belmonte.ms_vehiculos.dto.EstadoDTO;
 import com.belmonte.ms_vehiculos.dto.VehiculoRequestDTO;
 import com.belmonte.ms_vehiculos.dto.VehiculoResponseDTO;
 import com.belmonte.ms_vehiculos.dto.VerificacionQrDTO;
@@ -89,12 +90,17 @@ public class VehiculoController {
         return ResponseEntity.noContent().build();
     }
 
-    //PATCH /vehiculos/id/estado  (alterna activo <-> inactivo)
+    //PATCH /vehiculos/id/estado  body: {"activo": false}
     @PatchMapping("{id}/estado")
-    public ResponseEntity<VehiculoResponseDTO> patchEstado(@PathVariable Long id, UsuarioSesion usuario) {
+    public ResponseEntity<VehiculoResponseDTO> patchEstado(
+            @PathVariable Long id,
+            @Valid @RequestBody EstadoDTO dto,
+            UsuarioSesion usuario
+    ) {
         usuario.exigirAdmin();
-        return ResponseEntity.ok(vehiculoService.cambiarEstado(id));
+        return ResponseEntity.ok(vehiculoService.cambiarEstado(id, dto.getActivo()));
     }
+
 
     //PATCH /vehiculos/id/qr  (genera otro QR si alguien copio el anterior)
     @PatchMapping("{id}/qr")

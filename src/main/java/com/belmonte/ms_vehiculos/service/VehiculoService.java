@@ -179,11 +179,13 @@ public class VehiculoService {
         vehiculoRepository.deleteById(id);
     }
 
-    //PATCH /vehiculos/id/estado  (activo <-> inactivo; al desactivar se libera el conductor)
-    public VehiculoResponseDTO cambiarEstado(Long id) {
+    //PATCH /vehiculos/id/estado  (al desactivar se libera el conductor)
+    //recibe el valor final: desactivar dos veces lo deja desactivado, no lo vuelve a activar
+    public VehiculoResponseDTO cambiarEstado(Long id, boolean activo) {
         Vehiculo vehiculo = buscarOFallar(id);
-        vehiculo.setActivo(!vehiculo.isActivo());
-        if (!vehiculo.isActivo()) {
+        vehiculo.setActivo(activo);
+        if (!activo) {
+
             vehiculo.setIdConductor(null);
         }
         return mapToDTO(vehiculoRepository.save(vehiculo));
