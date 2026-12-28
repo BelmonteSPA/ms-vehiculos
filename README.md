@@ -12,7 +12,7 @@ Consulta a `ms-conductores` con OpenFeign para asignar un conductor y para verif
 
 - Java 25 / Spring Boot 4.0.6
 - MySQL + Spring Data JPA, migraciones con Flyway
-- Spring Cloud OpenFeign y cliente Eureka (desactivado por ahora)
+- Spring Cloud OpenFeign
 - JUnit 5, MockMvc, Mockito y H2 para las pruebas
 
 ## Reglas de negocio

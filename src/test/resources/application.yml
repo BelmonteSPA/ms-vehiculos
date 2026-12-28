@@ -1,4 +1,4 @@
-# Solo para las pruebas: base H2 en memoria, sin MySQL, sin Eureka y sin los datos de ejemplo.
+# Solo para las pruebas: base H2 en memoria, sin MySQL y sin los datos de ejemplo.
 # Flyway corre las mismas migraciones que en MySQL y Hibernate comprueba que calcen con la entidad.
 spring:
   application:
@@ -16,7 +16,3 @@ spring:
 clients:
   conductores:
     url: http://localhost:1
-
-eureka:
-  client:
-    enabled: false
